@@ -1,0 +1,42 @@
+# Build directories
+build/
+cmake-build-*/
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+*.egg
+src/backend/venv/
+
+# MATLAB
+*.m~
+*.asv
+*.mat
+
+# Output
+output/*.vtk
+output/*.vtu
+output/*.json
+!output/.gitkeep
+
+# IDE
+.vs/
+.vscode/
+*.user
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env.local

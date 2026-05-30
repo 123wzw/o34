@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metamaterial Electromagnetic Simulation Platform</title>
+    
+    <script type="text/javascript" src="https://unpkg.com/vis-network@9.1.9/dist/vis-network.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px 30px;
+            border-bottom: 1px solid rgba(100, 150, 255, 0.3);
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(90deg, #64b5f6, #ba68c8, #64b5f6);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 3s linear infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr 300px;
+            gap: 20px;
+            padding: 20px;
+            height: calc(100vh - 80px);
+        }
+        
+        .panel {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(100, 150, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .panel h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #64b5f6;
+            border-bottom: 1px solid rgba(100, 150, 255, 0.3);
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #90caf9;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(100, 150, 255, 0.3);
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #64b5f6;
+            box-shadow: 0 0 0 2px rgba(100, 181, 246, 0.2);
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .checkbox-group input {
+            width: auto;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #64b5f6, #42a5f5);
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(100, 181, 246, 0.4);
+        }
+        
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #ba68c8, #ab47bc);
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 5px 20px rgba(186, 104, 200, 0.4);
+        }
+        
+        #visualization {
+            width: 100%;
+            height: 60%;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        #fieldChart {
+            width: 100%;
+            height: 35%;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #64b5f6, #ba68c8);
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 14px;
+        }
+        
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        
+        .status-label {
+            color: #90caf9;
+        }
+        
+        .status-value {
+            color: #fff;
+            font-weight: 500;
+        }
+        
+        .task-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .task-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .task-item:hover {
+            background: rgba(100, 150, 255, 0.1);
+        }
+        
+        .task-item.active {
+            border-left-color: #64b5f6;
+            background: rgba(100, 181, 246, 0.1);
+        }
+        
+        .task-id {
+            font-family: monospace;
+            font-size: 12px;
+            color: #90caf9;
+        }
+        
+        .task-status {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        
+        .status-completed {
+            background: rgba(76, 175, 80, 0.3);
+            color: #81c784;
+        }
+        
+        .status-running {
+            background: rgba(33, 150, 243, 0.3);
+            color: #64b5f6;
+        }
+        
+        .status-queued {
+            background: rgba(255, 193, 7, 0.3);
+            color: #ffd54f;
+        }
+        
+        .status-failed {
+            background: rgba(244, 67, 54, 0.3);
+            color: #e57373;
+        }
+        
+        .animation-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .animation-controls .btn {
+            flex: 1;
+            font-size: 14px;
+            padding: 10px;
+        }
+        
+        .info-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            background: rgba(100, 181, 246, 0.2);
+            border-radius: 4px;
+            font-size: 11px;
+            margin-left: 5px;
+        }
+        
+        .material-card {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        
+        .material-card h4 {
+            color: #ba68c8;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 150, 255, 0.3);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 150, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚡ Metamaterial Electromagnetic Simulation Platform</h1>
+    </div>
+    
+    <div class="container">
+        <div class="panel">
+            <h2>📐 Simulation Parameters</h2>
+            
+            <div class="form-group">
+                <label>Geometry Type</label>
+                <select id="geometryType">
+                    <option value="structured">Structured Grid</option>
+                    <option value="metamaterial_srr">Split-Ring Resonator</option>
+                    <option value="photonic_crystal">Photonic Crystal</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Frequency (Hz)</label>
+                <input type="number" id="frequency" value="1e9" step="1e8">
+            </div>
+            
+            <div class="form-group">
+                <label>Grid Size X</label>
+                <input type="number" id="gridSizeX" value="10" min="2" max="50">
+            </div>
+            
+            <div class="form-group">
+                <label>Grid Size Y</label>
+                <input type="number" id="gridSizeY" value="10" min="2" max="50">
+            </div>
+            
+            <div class="form-group">
+                <label>Grid Size Z</label>
+                <input type="number" id="gridSizeZ" value="10" min="2" max="50">
+            </div>
+            
+            <div class="form-group">
+                <label>Cell Size (m)</label>
+                <input type="number" id="cellSize" value="0.01" step="0.001">
+            </div>
+            
+            <div class="form-group">
+                <label>Boundary Condition</label>
+                <select id="boundaryCondition">
+                    <option value="PEC">Perfect Electric Conductor</option>
+                    <option value="PML">Perfectly Matched Layer</option>
+                </select>
+            </div>
+            
+            <div class="form-group checkbox-group">
+                <input type="checkbox" id="useGPU">
+                <label for="useGPU">Enable GPU Acceleration</label>
+                <span class="info-badge">CUDA</span>
+            </div>
+            
+            <div class="form-group">
+                <label>CUDA Device ID</label>
+                <input type="number" id="cudaDevice" value="0" min="0">
+            </div>
+            
+            <h2 style="margin-top: 25px;">🔬 Materials</h2>
+            
+            <div class="material-card">
+                <h4>Background</h4>
+                <div class="form-group">
+                    <label>εr</label>
+                    <input type="number" id="mat0_epsilon" value="1.0" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>μr</label>
+                    <input type="number" id="mat0_mu" value="1.0" step="0.1">
+                </div>
+            </div>
+            
+            <div class="material-card">
+                <h4>Substrate</h4>
+                <div class="form-group">
+                    <label>εr</label>
+                    <input type="number" id="mat1_epsilon" value="4.4" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>μr</label>
+                    <input type="number" id="mat1_mu" value="1.0" step="0.1">
+                </div>
+            </div>
+            
+            <div class="material-card">
+                <h4>Metal (Copper)</h4>
+                <div class="form-group">
+                    <label>Conductivity (S/m)</label>
+                    <input type="number" id="mat2_sigma" value="59.6e6" step="1e6">
+                </div>
+            </div>
+            
+            <button class="btn" id="submitBtn" onclick="submitSimulation()">
+                ▶️ Run Simulation
+            </button>
+        </div>
+        
+        <div class="panel">
+            <h2>🌊 Electromagnetic Wave Propagation</h2>
+            
+            <div id="visualization"></div>
+            <canvas id="fieldChart"></canvas>
+            
+            <div class="animation-controls">
+                <button class="btn btn-secondary" onclick="toggleAnimation()">
+                    <span id="playBtn">⏸️ Pause</span>
+                </button>
+                <button class="btn btn-secondary" onclick="resetAnimation()">
+                    🔄 Reset
+                </button>
+            </div>
+            
+            <div class="form-group" style="margin-top: 15px;">
+                <label>Wave Speed: 
+                    <input type="range" id="waveSpeed" min="1" max="20" value="5" style="width: 150px;">
+                </label>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <h2>📊 Status & Results</h2>
+            
+            <div id="currentStatus">
+                <div class="status-item">
+                    <span class="status-label">Server Status</span>
+                    <span class="status-value" id="serverStatus">Checking...</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Solver Connected</span>
+                    <span class="status-value" id="solverStatus">Checking...</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">CUDA Devices</span>
+                    <span class="status-value" id="cudaDevices">-</span>
+                </div>
+            </div>
+            
+            <h2 style="margin-top: 20px;">📋 Simulation Tasks</h2>
+            <div class="task-list" id="taskList">
+                <div style="text-align: center; color: #666; padding: 20px;">
+                    No tasks yet
+                </div>
+            </div>
+            
+            <h2 style="margin-top: 20px;">📈 Task Progress</h2>
+            <div id="taskProgress" style="display: none;">
+                <div class="status-item">
+                    <span class="status-label">Task ID</span>
+                    <span class="status-value task-id" id="progressTaskId">-</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Status</span>
+                    <span class="status-value" id="progressStatus">-</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Nodes</span>
+                    <span class="status-value" id="progressNodes">-</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Elements</span>
+                    <span class="status-value" id="progressElements">-</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Compute Time</span>
+                    <span class="status-value" id="progressTime">-</span>
+                </div>
+            </div>
+            
+            <button class="btn btn-secondary" onclick="refreshTasks()" style="margin-top: 20px;">
+                🔄 Refresh Tasks
+            </button>
+            
+            <button class="btn btn-secondary" onclick="exportVTK()" id="exportBtn" style="display: none;">
+                💾 Export VTK
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        
+        let network = null;
+        let nodes = null;
+        let edges = null;
+        let animationId = null;
+        let isAnimating = true;
+        let timeStep = 0;
+        let currentTask = null;
+        let fieldData = null;
+        let fieldChart = null;
+        
+        function initNetwork() {
+            const container = document.getElementById('visualization');
+            
+            nodes = new vis.DataSet();
+            edges = new vis.DataSet();
+            
+            const options = {
+                nodes: {
+                    shape: 'dot',
+                    size: 8,
+                    font: { size: 0 },
+                    borderWidth: 2
+                },
+                edges: {
+                    width: 1,
+                    color: { inherit: true },
+                    smooth: false
+                },
+                physics: {
+                    enabled: false
+                },
+                interaction: {
+                    zoomView: true,
+                    dragView: true,
+                    selectConnectedEdges: false
+                }
+            };
+            
+            network = new vis.Network(container, { nodes, edges }, options);
+            
+            generateDemoGrid();
+            initFieldChart();
+            checkServerStatus();
+            startAnimation();
+        }
+        
+        function generateDemoGrid() {
+            const nx = 8, ny = 8, nz = 1;
+            const dx = 1;
+            
+            const nodeArray = [];
+            const edgeArray = [];
+            
+            for (let k = 0; k < nz; k++) {
+                for (let j = 0; j < ny; j++) {
+                    for (let i = 0; i < nx; i++) {
+                        const id = k * nx * ny + j * nx + i;
+                        const x = i * dx * 50;
+                        const y = j * dx * 50;
+                        const z = k * dx * 50;
+                        
+                        const color = getFieldColor(i, j, 0);
+                        nodeArray.push({
+                            id,
+                            x,
+                            y,
+                            color: {
+                                background: color,
+                                border: '#333'
+                            },
+                            size: 6 + Math.random() * 4
+                        });
+                        
+                        if (i < nx - 1) {
+                            edgeArray.push({
+                                from: id,
+                                to: id + 1,
+                                color: '#4a5568'
+                            });
+                        }
+                        if (j < ny - 1) {
+                            edgeArray.push({
+                                from: id,
+                                to: id + nx,
+                                color: '#4a5568'
+                            });
+                        }
+                    }
+                }
+            }
+            
+            nodes.clear();
+            edges.clear();
+            nodes.add(nodeArray);
+            edges.add(edgeArray);
+        }
+        
+        function getFieldColor(x, y, z) {
+            const frequency = parseFloat(document.getElementById('frequency').value) || 1e9;
+            const wavelength = 3e8 / frequency;
+            const k = 2 * Math.PI / (wavelength * 100);
+            
+            const t = timeStep * 0.01 * parseFloat(document.getElementById('waveSpeed').value);
+            const phase = k * (x - 3) - t;
+            
+            const amplitude = Math.exp(-0.1 * Math.sqrt((x - 3) ** 2 + (y - 3) ** 2));
+            const field = Math.cos(phase) * amplitude;
+            
+            const normalized = (field + 1) / 2;
+            
+            const r = Math.floor(normalized * 255);
+            const g = Math.floor(100);
+            const b = Math.floor((1 - normalized) * 255);
+            
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+        
+        function startAnimation() {
+            function animate() {
+                if (!isAnimating) {
+                    animationId = requestAnimationFrame(animate);
+                    return;
+                }
+                
+                timeStep++;
+                
+                const allNodes = nodes.get();
+                const updates = [];
+                
+                allNodes.forEach(node => {
+                    const i = node.id % 8;
+                    const j = Math.floor(node.id / 8) % 8;
+                    
+                    const color = getFieldColor(i, j, 0);
+                    const amplitude = Math.abs(Math.cos(timeStep * 0.01 * parseFloat(document.getElementById('waveSpeed').value) - 2 * Math.PI * i / 8));
+                    
+                    updates.push({
+                        id: node.id,
+                        color: {
+                            background: color,
+                            border: '#333'
+                        },
+                        size: 6 + amplitude * 4
+                    });
+                });
+                
+                nodes.update(updates);
+                updateFieldChart();
+                
+                animationId = requestAnimationFrame(animate);
+            }
+            
+            animate();
+        }
+        
+        function toggleAnimation() {
+            isAnimating = !isAnimating;
+            document.getElementById('playBtn').textContent = isAnimating ? '⏸️ Pause' : '▶️ Play';
+        }
+        
+        function resetAnimation() {
+            timeStep = 0;
+        }
+        
+        function initFieldChart() {
+            const ctx = document.getElementById('fieldChart').getContext('2d');
+            
+            fieldChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'E-Field Magnitude (V/m)',
+                        data: [],
+                        borderColor: 'rgb(100, 181, 246)',
+                        backgroundColor: 'rgba(100, 181, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'H-Field Magnitude (A/m)',
+                        data: [],
+                        borderColor: 'rgb(186, 104, 200)',
+                        backgroundColor: 'rgba(186, 104, 200, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#aaa'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#e0e0e0'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateFieldChart() {
+            const maxPoints = 100;
+            const speed = parseFloat(document.getElementById('waveSpeed').value);
+            
+            const eField = Math.abs(Math.cos(timeStep * 0.01 * speed));
+            const hField = Math.abs(Math.cos(timeStep * 0.01 * speed)) / 377;
+            
+            fieldChart.data.labels.push(timeStep);
+            fieldChart.data.datasets[0].data.push(eField);
+            fieldChart.data.datasets[1].data.push(hField);
+            
+            if (fieldChart.data.labels.length > maxPoints) {
+                fieldChart.data.labels.shift();
+                fieldChart.data.datasets[0].data.shift();
+                fieldChart.data.datasets[1].data.shift();
+            }
+            
+            fieldChart.update('none');
+        }
+        
+        async function checkServerStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/status`);
+                const data = await response.json();
+                
+                document.getElementById('serverStatus').textContent = data.backend === 'running' ? '✅ Online' : '❌ Offline';
+                document.getElementById('solverStatus').textContent = data.solver_connected ? '✅ Connected' : '❌ Disconnected';
+                document.getElementById('cudaDevices').textContent = data.cuda_visible_devices || 'Not set';
+                
+                if (data.solver_connected && data.solver_status) {
+                    console.log('Solver status:', data.solver_status);
+                }
+            } catch (e) {
+                document.getElementById('serverStatus').textContent = '❌ Offline';
+                document.getElementById('solverStatus').textContent = '❌ Unknown';
+            }
+            
+            setTimeout(checkServerStatus, 5000);
+        }
+        
+        async function submitSimulation() {
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Submitting...';
+            
+            const request = {
+                frequency: parseFloat(document.getElementById('frequency').value),
+                num_time_steps: 100,
+                time_step: 1e-12,
+                boundary_condition: document.getElementById('boundaryCondition').value,
+                use_gpu: document.getElementById('useGPU').checked,
+                cuda_device: parseInt(document.getElementById('cudaDevice').value),
+                grid_size_x: parseInt(document.getElementById('gridSizeX').value),
+                grid_size_y: parseInt(document.getElementById('gridSizeY').value),
+                grid_size_z: parseInt(document.getElementById('gridSizeZ').value),
+                cell_size: parseFloat(document.getElementById('cellSize').value),
+                include_field_data: true,
+                geometry_type: document.getElementById('geometryType').value,
+                materials: [
+                    {
+                        epsilon_r: parseFloat(document.getElementById('mat0_epsilon').value),
+                        mu_r: parseFloat(document.getElementById('mat0_mu').value),
+                        conductivity: 0
+                    },
+                    {
+                        epsilon_r: parseFloat(document.getElementById('mat1_epsilon').value),
+                        mu_r: parseFloat(document.getElementById('mat1_mu').value),
+                        conductivity: 0.02
+                    },
+                    {
+                        epsilon_r: 1,
+                        mu_r: 1,
+                        conductivity: parseFloat(document.getElementById('mat2_sigma').value)
+                    }
+                ]
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/simulation`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(request)
+                });
+                
+                const data = await response.json();
+                currentTask = data.task_id;
+                
+                alert(`Simulation submitted! Task ID: ${data.task_id}`);
+                
+                pollTaskStatus(data.task_id);
+                refreshTasks();
+                
+            } catch (e) {
+                alert(`Error submitting simulation: ${e.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '▶️ Run Simulation';
+            }
+        }
+        
+        async function pollTaskStatus(taskId) {
+            const maxAttempts = 120;
+            let attempts = 0;
+            
+            const checkStatus = async () => {
+                try {
+                    const response = await fetch(`${API_BASE}/simulation/${taskId}`);
+                    const data = await response.json();
+                    
+                    updateTaskProgress(data);
+                    
+                    if (data.status === 'completed') {
+                        document.getElementById('exportBtn').style.display = 'block';
+                        if (data.result) {
+                            updateVisualizationWithResults(data.result);
+                        }
+                        return;
+                    } else if (data.status === 'failed') {
+                        alert(`Simulation failed: ${data.message || 'Unknown error'}`);
+                        return;
+                    }
+                    
+                    attempts++;
+                    if (attempts < maxAttempts) {
+                        setTimeout(checkStatus, 2000);
+                    }
+                } catch (e) {
+                    console.error('Error polling status:', e);
+                    attempts++;
+                    if (attempts < maxAttempts) {
+                        setTimeout(checkStatus, 2000);
+                    }
+                }
+            };
+            
+            checkStatus();
+        }
+        
+        function updateTaskProgress(task) {
+            document.getElementById('taskProgress').style.display = 'block';
+            document.getElementById('progressTaskId').textContent = task.task_id;
+            document.getElementById('progressFill').style.width = `${task.progress * 100}%`;
+            document.getElementById('progressStatus').textContent = task.status;
+            
+            if (task.result) {
+                document.getElementById('progressNodes').textContent = task.result.num_nodes || '-';
+                document.getElementById('progressElements').textContent = task.result.num_elements || '-';
+                document.getElementById('progressTime').textContent = 
+                    task.result.computation_time ? `${task.result.computation_time.toFixed(3)}s` : '-';
+            }
+        }
+        
+        function updateVisualizationWithResults(result) {
+            if (result.e_magnitude) {
+                fieldData = result;
+                
+                const nx = parseInt(document.getElementById('gridSizeX').value);
+                const ny = parseInt(document.getElementById('gridSizeY').value);
+                
+                const nodeArray = [];
+                const edgeArray = [];
+                
+                const eMag = result.e_magnitude;
+                const maxE = Math.max(...eMag);
+                
+                for (let j = 0; j < Math.min(ny, 10); j++) {
+                    for (let i = 0; i < Math.min(nx, 10); i++) {
+                        const idx = j * nx + i;
+                        const id = idx;
+                        const x = i * 50;
+                        const y = j * 50;
+                        
+                        const normalized = eMag[idx] / maxE;
+                        const r = Math.floor(normalized * 255);
+                        const g = Math.floor(100);
+                        const b = Math.floor((1 - normalized) * 255);
+                        
+                        nodeArray.push({
+                            id,
+                            x,
+                            y,
+                            color: {
+                                background: `rgb(${r}, ${g}, ${b})`,
+                                border: '#333'
+                            },
+                            size: 6 + normalized * 8
+                        });
+                        
+                        if (i < Math.min(nx, 10) - 1) {
+                            edgeArray.push({
+                                from: id,
+                                to: id + 1,
+                                color: '#4a5568'
+                            });
+                        }
+                        if (j < Math.min(ny, 10) - 1) {
+                            edgeArray.push({
+                                from: id,
+                                to: id + Math.min(nx, 10),
+                                color: '#4a5568'
+                            });
+                        }
+                    }
+                }
+                
+                nodes.clear();
+                edges.clear();
+                nodes.add(nodeArray);
+                edges.add(edgeArray);
+            }
+        }
+        
+        async function refreshTasks() {
+            try {
+                const response = await fetch(`${API_BASE}/simulation`);
+                const data = await response.json();
+                
+                const taskList = document.getElementById('taskList');
+                
+                if (data.tasks.length === 0) {
+                    taskList.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No tasks yet</div>';
+                    return;
+                }
+                
+                taskList.innerHTML = '';
+                data.tasks.slice().reverse().forEach(task => {
+                    const div = document.createElement('div');
+                    div.className = `task-item ${task.task_id === currentTask ? 'active' : ''}`;
+                    div.onclick = () => {
+                        currentTask = task.task_id;
+                        fetch(`${API_BASE}/simulation/${task.task_id}`)
+                            .then(r => r.json())
+                            .then(t => {
+                                updateTaskProgress(t);
+                                if (t.result) {
+                                    updateVisualizationWithResults(t.result);
+                                }
+                                refreshTasks();
+                            });
+                    };
+                    
+                    div.innerHTML = `
+                        <div class="task-id">${task.task_id.substring(0, 8)}...</div>
+                        <div class="task-status status-${task.status}">${task.status.toUpperCase()}</div>
+                        <div style="font-size: 12px; color: #888; margin-top: 5px;">
+                            ${new Date(task.created_at).toLocaleString()}
+                        </div>
+                        <div class="progress-bar" style="margin-top: 8px;">
+                            <div class="progress-fill" style="width: ${task.progress * 100}%;"></div>
+                        </div>
+                    `;
+                    
+                    taskList.appendChild(div);
+                });
+            } catch (e) {
+                console.error('Error refreshing tasks:', e);
+            }
+        }
+        
+        function exportVTK() {
+            if (fieldData && fieldData.vtk_file) {
+                window.open(`${API_BASE}/output/${fieldData.vtk_file.split('/').pop()}`);
+            }
+        }
+        
+        window.onload = initNetwork;
+    </script>
+</body>
+</html>
